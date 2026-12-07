@@ -3,3 +3,4 @@ dist
 broll/*-raw.webm
 broll/*.webm.agents/
 skills-lock.json
+broll/page@*.webm

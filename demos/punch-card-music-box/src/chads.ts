@@ -16,12 +16,12 @@ export function spawnChad(x: number, y: number, reducedMotion: boolean): Chad {
   return {
     x,
     y,
-    vx: (Math.random() - 0.3) * 2.8,
-    vy: -2.5 - Math.random() * 2,
+    vx: (Math.random() - 0.2) * 4.5,
+    vy: -4.5 - Math.random() * 3.5,
     rot: Math.random() * Math.PI,
-    vrot: (Math.random() - 0.5) * 0.35,
-    r: 2.2 + Math.random() * 1.2,
-    life: 1,
+    vrot: (Math.random() - 0.5) * 0.55,
+    r: 3.5 + Math.random() * 2,
+    life: 1.2,
   };
 }
 
