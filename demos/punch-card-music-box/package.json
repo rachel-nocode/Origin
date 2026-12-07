@@ -1,0 +1,16 @@
+{
+  "name": "punch-card-music-box",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.1"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Punch Card Music Box</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Punch card music box"></canvas>
+    <div id="labels" class="labels" role="toolbar" aria-label="Strip controls">
+      <button type="button" class="tag" data-action="twinkle">Twinkle strip</button>
+      <button type="button" class="tag" data-action="clear">Clear strip</button>
+      <button type="button" class="tag" data-action="random">Random melody</button>
+      <button type="button" class="tag" data-action="auto" id="auto-crank">Auto crank · off</button>
+    </div>
+    <p class="hint">Punch holes on the strip · drag crank or hold space · tap labels to load patterns</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
