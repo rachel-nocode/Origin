@@ -1,7 +1,32 @@
 {
   "demos": [
-    {"slug": "paper-tide", "bookmarkId": null, "idea": "Watercolor ripples with a paper boat", "date": "2026-09-22", "by": "Tech Demos"},
-    {"slug": "silk-knot", "bookmarkId": null, "idea": "Matte thread knot motion on linen", "date": "2026-09-22", "by": "Tech Demos"},
-    {"slug": "wax-seal", "bookmarkId": null, "idea": "Wax seal drip, press and emboss on parchment", "date": "2026-09-28", "by": "Tech Demos"}
+    {
+      "slug": "paper-tide",
+      "bookmarkId": null,
+      "idea": "Watercolor ripples with a paper boat",
+      "date": "2026-09-22",
+      "by": "Tech Demos"
+    },
+    {
+      "slug": "silk-knot",
+      "bookmarkId": null,
+      "idea": "Matte thread knot motion on linen",
+      "date": "2026-09-22",
+      "by": "Tech Demos"
+    },
+    {
+      "slug": "wax-seal",
+      "bookmarkId": null,
+      "idea": "Wax seal drip, press and emboss on parchment",
+      "date": "2026-09-28",
+      "by": "Tech Demos"
+    },
+    {
+      "slug": "punch-card-music-box",
+      "bookmarkId": "2129887745568833617",
+      "idea": "Punch holes in a paper strip and crank a brass music box that plays your pattern",
+      "date": "2026-12-07",
+      "by": "Tech Demos"
+    }
   ]
 }
