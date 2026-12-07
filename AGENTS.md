@@ -19,7 +19,7 @@ Every demo, every week, must be a **new idea**: visually entertaining, simple, h
 
 ## Other hard rules
 
-- Only add or update files under `demos/<kebab-slug>/` for a given demo (plus `tracking/seen-bookmarks.json` when recording a pick).
+- Only add or update files under `demos/<kebab-slug>/` for a given demo (plus files under `tracking/` when recording a pick or claim).
 - Never create a new GitHub repository.
 - Prefer Bun. Each demo must be self-contained: from `demos/<slug>/`, `bun install && bun run dev` must work.
 - Plan first using `skills/project-planning/`, then write `demos/<slug>/PLAN.md` before substantial code.
@@ -30,3 +30,20 @@ Every demo, every week, must be a **new idea**: visually entertaining, simple, h
 ## Naming
 
 Use kebab-case slugs: `demos/cool-particle-ui/`.
+
+## Design skills
+
+Use exactly two design skills for every demo, and no others (overlapping rule sets conflict):
+
+- **Impeccable** (https://github.com/pbakaus/impeccable, `npx impeccable install`): polish and critique while building, then run its audit and slop-detection rules before shipping. Note the audit result in the PR.
+- **Stageshow** (https://github.com/benjitaylor/skills, `npx skills add benjitaylor/skills --skill stageshow`): realistic product UI where needed, and filming b-roll clips into `demos/<slug>/broll/`.
+
+## Working alongside other agents
+
+Two agents work in this repo: Tech Demos (Grok Bot, launches weekly demos via Cursor cloud agents) and Claude Code. Both follow this file. To avoid collisions:
+
+1. **Claim before you build.** Read `tracking/claims.md`. If a slug is claimed by someone else, don't touch that folder. Add a line for your own work (date, slug, agent, branch, status) and push it to `main` before starting.
+2. **Check the used log.** Read `tracking/used-demos.json` and `tracking/seen-bookmarks.json`. Never reuse a bookmark post ID or build something close to an earlier demo.
+3. **One branch per demo**, named `<agent>/<slug>` (for example `claude/paper-lantern` or `cursor/wax-seal-demo`). Never push to another agent's branch.
+4. **Finish cleanly.** When a demo merges, record it in `tracking/used-demos.json` and mark the claim `done`.
+5. Shared files (`AGENTS.md`, `CLAUDE.md`, `skills/`, `tracking/`) are edited in small commits; pull right before editing.
