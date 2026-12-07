@@ -152,38 +152,87 @@ function drawProps(ctx: CanvasRenderingContext2D, L: SceneLayout): void {
   });
 
   castShadow(ctx, () => {
-    ctx.fillStyle = "#d9c4a0";
-    ctx.beginPath();
-    ctx.ellipse(px + 20, py + 55, 28, 18, -0.3, 0, Math.PI * 2);
+    ctx.fillStyle = "#8b6a48";
+    roundRectPath(ctx, px + 4, py + 48, 22, 14, 3);
     ctx.fill();
-    ctx.strokeStyle = "rgba(80,60,40,0.35)";
+    ctx.strokeStyle = "rgba(40, 28, 16, 0.35)";
     ctx.stroke();
   }, 3, 5, 10);
 }
 
-function drawOutPaper(ctx: CanvasRenderingContext2D, L: SceneLayout, scroll: number, now: number): void {
-  const flutter = 0; // curl has its own motion
-  const len = L.boxW * 1.1 + (scroll % 40) * 2;
-  ctx.save();
-  ctx.strokeStyle = "#efe2c8";
-  ctx.lineWidth = L.stripH * 0.92;
-  ctx.lineCap = "butt";
-  ctx.beginPath();
-  ctx.moveTo(L.outX, L.outY);
-  let x = L.outX;
-  let y = L.outY;
-  const segments = 14;
-  for (let i = 0; i < segments; i++) {
-    const t = i / segments;
-    const cx = x - len * 0.08 - Math.sin(t * 3 + scroll * 0.05) * 8;
-    const cy = y + L.stripH * 0.45 + t * L.boxH * 0.35 + Math.sin(now * 0.001 + i) * (flutter ? 0 : 2);
-    x -= len / segments;
-    ctx.quadraticCurveTo(cx, cy, x, y + (i % 2 === 0 ? 6 : -4));
+function fillPaperRibbon(
+  ctx: CanvasRenderingContext2D,
+  centerline: { x: number; y: number }[],
+  halfW: number,
+): void {
+  const left: { x: number; y: number }[] = [];
+  const right: { x: number; y: number }[] = [];
+  for (let i = 0; i < centerline.length; i++) {
+    const p = centerline[i]!;
+    const prev = centerline[i - 1] ?? p;
+    const next = centerline[i + 1] ?? p;
+    const tx = next.x - prev.x;
+    const ty = next.y - prev.y;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = (-ty / len) * halfW;
+    const ny = (tx / len) * halfW;
+    left.push({ x: p.x + nx, y: p.y + ny });
+    right.push({ x: p.x - nx, y: p.y - ny });
   }
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "rgba(100, 80, 55, 0.25)";
-  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(left[0]!.x, left[0]!.y);
+  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i]!.x, left[i]!.y);
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i]!.x, right[i]!.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawOutPaper(ctx: CanvasRenderingContext2D, L: SceneLayout, scroll: number, now: number): void {
+  const halfW = L.stripH * 0.34;
+  const exitLen = L.boxW * 0.085;
+  const curlR = Math.min(L.stripH * 0.42, L.boxW * 0.07);
+  const drift = Math.sin(scroll * 0.08 + now * 0.001) * 0.6;
+  const mouthX = L.boxLeft + L.boxW * 0.075;
+
+  const centerline: { x: number; y: number }[] = [];
+  const steps = 12;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    if (t <= 0.55) {
+      const u = t / 0.55;
+      centerline.push({
+        x: L.outX - u * exitLen + drift * u,
+        y: L.outY + u * 1.2,
+      });
+    } else {
+      const u = (t - 0.55) / 0.45;
+      const ang = u * Math.PI * 0.48;
+      const baseX = L.outX - exitLen;
+      const baseY = L.outY + 1.2;
+      centerline.push({
+        x: baseX - curlR * Math.sin(ang) + drift,
+        y: baseY + curlR * (1 - Math.cos(ang)) * 0.38,
+      });
+    }
+  }
+
+  const drawRibbon = () => {
+    const grad = ctx.createLinearGradient(L.outX, L.outY - halfW, L.outX - exitLen - curlR, L.outY + curlR);
+    grad.addColorStop(0, "#fcf6ea");
+    grad.addColorStop(0.55, "#efe2c8");
+    grad.addColorStop(1, "#dcc8a4");
+    ctx.fillStyle = grad;
+    fillPaperRibbon(ctx, centerline, halfW);
+    ctx.strokeStyle = "rgba(90, 70, 48, 0.22)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, L.outY - L.stripH * 1.1, mouthX, L.stripH * 2.2);
+  ctx.clip();
+  castShadow(ctx, drawRibbon, 2, 4, 8);
   ctx.restore();
 }
 
@@ -327,6 +376,8 @@ function drawMusicBox(ctx: CanvasRenderingContext2D, L: SceneLayout, st: DrawSta
 
   const slotY = L.inStripTop;
   ctx.fillStyle = "#120a06";
+  roundRectPath(ctx, bx + bw * 0.02, slotY - 3, bw * 0.07, L.stripH + 6, 2);
+  ctx.fill();
   roundRectPath(ctx, bx + bw * 0.52, slotY - 3, bw * 0.1, L.stripH + 6, 2);
   ctx.fill();
 
@@ -555,7 +606,7 @@ function drawTag(ctx: CanvasRenderingContext2D, t: TagRect, pressed: boolean): v
   ctx.strokeStyle = "rgba(90, 70, 48, 0.45)";
   ctx.stroke();
   ctx.fillStyle = "#2a2218";
-  ctx.font = '10px "Courier Prime", monospace';
+  ctx.font = '11px "Courier Prime", monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(t.label.toUpperCase(), 0, 1);
@@ -606,9 +657,9 @@ export function paintScene(
   ctx.drawImage(desk.canvas, 0, 0, L.w, L.h);
   drawLampLight(ctx, L);
   drawProps(ctx, L);
-  drawOutPaper(ctx, L, st.scrollBeat, st.now);
   drawInputStrip(ctx, L, st, desk, dpr);
   drawMusicBox(ctx, L, st);
+  drawOutPaper(ctx, L, st.scrollBeat, st.now);
   drawChads(ctx, st.chads);
   drawTuneCard(ctx, L, L.tags, st.autoCrank);
 

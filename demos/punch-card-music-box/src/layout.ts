@@ -62,22 +62,24 @@ export function computeLayout(w: number, h: number): SceneLayout {
   const crankKnobR = boxH * 0.055;
 
   const cardW = boxW * 0.42;
-  const cardH = boxH * 0.22;
+  const cardH = boxH * 0.3;
   const tuneCard = {
     x: boxLeft + boxW * 0.06,
-    y: boxTop + boxH + margin * 0.55,
+    y: boxTop + boxH + margin * 0.45,
     w: cardW,
     h: cardH,
   };
 
   const tagW = cardW * 0.92;
-  const tagH = 22;
+  const tagH = Math.max(44, 22);
+  const row1 = tuneCard.y + cardH * 0.48;
+  const row2 = tuneCard.y + cardH * 0.82;
   const tags: TagRect[] = [
     {
       id: "twinkle",
       label: "Twinkle strip",
       x: tuneCard.x + cardW * 0.04,
-      y: tuneCard.y + cardH * 0.52,
+      y: row1 - tagH * 0.5,
       w: tagW * 0.48,
       h: tagH,
       rot: -2.2,
@@ -86,7 +88,7 @@ export function computeLayout(w: number, h: number): SceneLayout {
       id: "clear",
       label: "Clear strip",
       x: tuneCard.x + cardW * 0.5,
-      y: tuneCard.y + cardH * 0.48,
+      y: row1 - tagH * 0.5,
       w: tagW * 0.44,
       h: tagH,
       rot: 1.8,
@@ -95,7 +97,7 @@ export function computeLayout(w: number, h: number): SceneLayout {
       id: "random",
       label: "Random melody",
       x: tuneCard.x + cardW * 0.04,
-      y: tuneCard.y + cardH * 0.78,
+      y: row2 - tagH * 0.5,
       w: tagW * 0.52,
       h: tagH,
       rot: 1.2,
@@ -104,7 +106,7 @@ export function computeLayout(w: number, h: number): SceneLayout {
       id: "auto",
       label: "Auto crank · off",
       x: tuneCard.x + cardW * 0.5,
-      y: tuneCard.y + cardH * 0.76,
+      y: row2 - tagH * 0.5,
       w: tagW * 0.46,
       h: tagH,
       rot: -1.6,
@@ -137,6 +139,8 @@ export function computeLayout(w: number, h: number): SceneLayout {
   };
 }
 
+const MIN_TAG_HIT = 44;
+
 export function hitTag(tags: TagRect[], px: number, py: number): TagId | null {
   for (let i = tags.length - 1; i >= 0; i--) {
     const t = tags[i]!;
@@ -144,7 +148,9 @@ export function hitTag(tags: TagRect[], px: number, py: number): TagId | null {
     const cy = t.y + t.h / 2;
     const dx = px - cx;
     const dy = py - cy;
-    if (Math.abs(dx) < t.w * 0.55 && Math.abs(dy) < t.h * 0.65) return t.id;
+    const hw = Math.max(t.w * 0.55, MIN_TAG_HIT * 0.5);
+    const hh = Math.max(t.h * 0.65, MIN_TAG_HIT * 0.5);
+    if (Math.abs(dx) < hw && Math.abs(dy) < hh) return t.id;
   }
   return null;
 }

@@ -10,9 +10,9 @@ fs.mkdirSync(brollDir, { recursive: true });
 
 const VIEW = { width: 1920, height: 1080 };
 
-function toMp4(webm, mp4) {
+function toMp4(webm, mp4, maxSec = 12) {
   execSync(
-    `ffmpeg -y -i "${webm}" -t 12 -vf "scale=1920:1080" -c:v libx264 -pix_fmt yuv420p -crf 27 -preset veryfast -movflags +faststart -an "${mp4}"`,
+    `ffmpeg -y -i "${webm}" -t ${maxSec} -vf "scale=1920:1080" -c:v libx264 -pix_fmt yuv420p -crf 27 -preset veryfast -movflags +faststart -an "${mp4}"`,
     { stdio: "ignore" },
   );
 }
@@ -27,14 +27,17 @@ async function tagPoint(page, id) {
     const boxLeft = W * 0.5 - boxW * 0.52;
     const boxTop = H * 0.5 - boxH * 0.5;
     const cardW = boxW * 0.42;
-    const cardH = boxH * 0.22;
+    const cardH = boxH * 0.3;
     const cx = boxLeft + boxW * 0.06;
-    const cy = boxTop + boxH + margin * 0.55;
+    const cy = boxTop + boxH + margin * 0.45;
+    const tagH = Math.max(44, 22);
+    const row1 = cy + cardH * 0.48;
+    const row2 = cy + cardH * 0.82;
     const spots = {
-      twinkle: [cx + cardW * 0.28, cy + cardH * 0.62],
-      clear: [cx + cardW * 0.72, cy + cardH * 0.58],
-      random: [cx + cardW * 0.3, cy + cardH * 0.86],
-      auto: [cx + cardW * 0.72, cy + cardH * 0.84],
+      twinkle: [cx + cardW * 0.28, row1],
+      clear: [cx + cardW * 0.72, row1],
+      random: [cx + cardW * 0.3, row2],
+      auto: [cx + cardW * 0.72, row2],
     };
     return spots[tagId];
   }, id);
@@ -53,7 +56,8 @@ async function record(name, run) {
   if (video) await video.saveAs(webm);
   await context.close();
   await browser.close();
-  toMp4(webm, path.join(brollDir, `${name}.mp4`));
+  const maxSec = name === "01-punch-chads" ? 14 : 12;
+  toMp4(webm, path.join(brollDir, `${name}.mp4`), maxSec);
   fs.unlinkSync(webm);
 }
 
@@ -69,7 +73,7 @@ await record("01-punch-chads", async (page) => {
     await page.mouse.click(box.x + box.width * 0.58 + i * 26, box.y + box.height * 0.41 + (i % 5) * 17);
     await page.waitForTimeout(180);
   }
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(2200);
 });
 
 await record("02-crank-play", async (page) => {
