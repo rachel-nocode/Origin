@@ -4,15 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Punch Card Music Box</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%234a2a19%27/%3E%3Ccircle cx=%2711%27 cy=%2712%27 r=%273%27 fill=%27%23f3ead6%27/%3E%3Ccircle cx=%2721%27 cy=%2720%27 r=%273%27 fill=%27%23f3ead6%27/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&family=DM+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <canvas id="stage" aria-label="Punch card music box — punch holes on the strip, drag the wooden crank knob, stamped tags on the tune card"></canvas>
+    <canvas
+      id="stage"
+      aria-label="Punch card music box. Tap the paper strip to punch notes, drag the crank to play."
+    ></canvas>
+
+    <header class="title">
+      <p class="eyebrow">Origin &amp; Co. · No. 7</p>
+      <h1>Punch Card <em>Music Box</em></h1>
+      <p class="hint">Tap the paper to punch a note. Drag the crank, or hold <kbd>Space</kbd>.</p>
+    </header>
+
+    <nav class="controls" aria-label="Music box controls">
+      <div class="group" role="group" aria-label="Load a strip">
+        <button type="button" data-action="twinkle">Twinkle</button>
+        <button type="button" data-action="random">Random</button>
+        <button type="button" data-action="clear">Blank</button>
+      </div>
+      <button type="button" class="toggle" data-action="auto" aria-pressed="false">
+        <span class="dot" aria-hidden="true"></span>Auto-crank
+      </button>
+    </nav>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

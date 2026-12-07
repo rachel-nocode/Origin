@@ -1,3 +1,5 @@
+// Records the b-roll clips into broll/ and refreshes screenshot.png.
+// Start `bun run dev` first. Set CHROME to a Chromium path if Playwright's own is missing.
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,122 +8,93 @@ import { execSync } from "node:child_process";
 const base = process.env.DEMO_URL ?? "http://127.0.0.1:5173/";
 const root = path.resolve(import.meta.dirname, "..");
 const brollDir = path.join(root, "broll");
+const VIEW = { width: 1920, height: 1080 };
+const launch = () => chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 fs.mkdirSync(brollDir, { recursive: true });
 
-const VIEW = { width: 1920, height: 1080 };
+const layout = (page) => page.evaluate(() => window.__musicBox());
 
-function toMp4(webm, mp4, maxSec = 12) {
+async function punch(page, cells) {
+  const L = await layout(page);
+  for (const [i, row] of cells) {
+    await page.mouse.click(L.punchMinX + L.cellW * (2 + i), L.stripTop + L.cellH * (row + 0.5));
+    await page.waitForTimeout(160);
+  }
+}
+
+async function crank(page, turns, step = 0.22) {
+  const L = await layout(page);
+  const at = (a) => [L.crankCx + Math.cos(a) * L.crankArm, L.crankCy + Math.sin(a) * L.crankArm];
+  await page.mouse.move(...at(L.crankAngle));
+  await page.mouse.down();
+  const frames = Math.round((turns * Math.PI * 2) / step);
+  for (let f = 1; f <= frames; f++) {
+    await page.mouse.move(...at(L.crankAngle + f * step));
+    await page.waitForTimeout(16);
+  }
+  await page.mouse.up();
+}
+
+/** Records via the CDP screencast (no Playwright ffmpeg needed), then encodes with system ffmpeg. */
+async function record(name, run) {
+  const browser = await launch();
+  const page = await browser.newPage({ viewport: VIEW });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+
+  const frameDir = fs.mkdtempSync(path.join(brollDir, `.${name}-`));
+  const cdp = await page.context().newCDPSession(page);
+  const stamps = [];
+  cdp.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
+    stamps.push(metadata.timestamp);
+    fs.writeFileSync(path.join(frameDir, `f${String(stamps.length).padStart(5, "0")}.jpg`), Buffer.from(data, "base64"));
+    await cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: VIEW.width, maxHeight: VIEW.height });
+  await run(page);
+  await cdp.send("Page.stopScreencast");
+  await browser.close();
+
+  const fps = Math.max(10, Math.round((stamps.length - 1) / (stamps.at(-1) - stamps[0])));
   execSync(
-    `ffmpeg -y -i "${webm}" -t ${maxSec} -vf "scale=1920:1080" -c:v libx264 -pix_fmt yuv420p -crf 27 -preset veryfast -movflags +faststart -an "${mp4}"`,
+    `ffmpeg -y -framerate ${fps} -i "${frameDir}/f%05d.jpg" -t 12 -vf "scale=${VIEW.width}:${VIEW.height}" -c:v libx264 -pix_fmt yuv420p -crf 24 -preset veryfast -movflags +faststart "${path.join(brollDir, `${name}.mp4`)}"`,
     { stdio: "ignore" },
   );
+  fs.rmSync(frameDir, { recursive: true });
 }
 
-async function tagPoint(page, id) {
-  return page.evaluate((tagId) => {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const margin = Math.min(W, H) * 0.045;
-    const boxH = H * 0.46;
-    const boxW = boxH * 1.08;
-    const boxLeft = W * 0.5 - boxW * 0.52;
-    const boxTop = H * 0.5 - boxH * 0.5;
-    const cardW = boxW * 0.42;
-    const cardH = boxH * 0.3;
-    const cx = boxLeft + boxW * 0.06;
-    const cy = boxTop + boxH + margin * 0.45;
-    const tagH = Math.max(44, 22);
-    const row1 = cy + cardH * 0.48;
-    const row2 = cy + cardH * 0.82;
-    const spots = {
-      twinkle: [cx + cardW * 0.28, row1],
-      clear: [cx + cardW * 0.72, row1],
-      random: [cx + cardW * 0.3, row2],
-      auto: [cx + cardW * 0.72, row2],
-    };
-    return spots[tagId];
-  }, id);
-}
-
-async function record(name, run) {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: VIEW, recordVideo: { dir: brollDir, size: VIEW } });
-  const page = await context.newPage();
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(350);
-  await run(page);
-  const video = page.video();
-  const webm = path.join(brollDir, `${name}-raw.webm`);
-  await page.close();
-  if (video) await video.saveAs(webm);
-  await context.close();
-  await browser.close();
-  const maxSec = name === "01-punch-chads" ? 14 : 12;
-  toMp4(webm, path.join(brollDir, `${name}.mp4`), maxSec);
-  fs.unlinkSync(webm);
-}
-
-for (const f of fs.readdirSync(brollDir)) {
-  if (f.endsWith(".mp4") || f.endsWith(".webm")) fs.unlinkSync(path.join(brollDir, f));
-}
+for (const f of fs.readdirSync(brollDir)) fs.rmSync(path.join(brollDir, f), { recursive: true });
 
 await record("01-punch-chads", async (page) => {
-  await page.click("canvas", { position: { x: 960, y: 540 } });
-  const box = await page.locator("canvas").boundingBox();
-  if (!box) return;
-  for (let i = 0; i < 10; i++) {
-    await page.mouse.click(box.x + box.width * 0.58 + i * 26, box.y + box.height * 0.41 + (i % 5) * 17);
-    await page.waitForTimeout(180);
-  }
-  await page.waitForTimeout(2200);
+  await page.click('[data-action="clear"]');
+  await punch(page, [[0, 14], [2, 12], [4, 10], [6, 9], [8, 7], [10, 9], [12, 10], [14, 12], [16, 14]]);
+  await page.waitForTimeout(1500);
 });
 
 await record("02-crank-play", async (page) => {
-  await page.click("canvas", { position: { x: 960, y: 540 } });
-  const [tx, ty] = await tagPoint(page, "twinkle");
-  await page.mouse.click(tx, ty);
-  await page.waitForTimeout(250);
-  for (let f = 0; f < 45; f++) {
-    await page.mouse.click(1310 + Math.cos(f * 0.4) * 48, 690 + Math.sin(f * 0.4) * 36);
-    await page.waitForTimeout(90);
-  }
+  await crank(page, 4);
+  await page.waitForTimeout(1200);
 });
 
 await record("03-random-melody", async (page) => {
-  await page.click("canvas", { position: { x: 960, y: 540 } });
-  const r = await tagPoint(page, "random");
-  await page.mouse.click(r[0], r[1]);
-  const box = await page.locator("canvas").boundingBox();
-  if (box) {
-    for (let i = 0; i < 14; i++) {
-      await page.mouse.click(box.x + box.width * 0.52 + (i % 7) * 32, box.y + box.height * 0.43 + (i % 5) * 16);
-      await page.waitForTimeout(100);
-    }
-  }
-  const a = await tagPoint(page, "auto");
-  await page.mouse.click(a[0], a[1]);
-  await page.waitForTimeout(4500);
+  await page.click('[data-action="random"]');
+  await page.click('[data-action="auto"]');
+  await page.waitForTimeout(7000);
 });
 
 await record("04-hero-wide", async (page) => {
-  await page.click("canvas", { position: { x: 960, y: 540 } });
-  const t = await tagPoint(page, "twinkle");
-  await page.mouse.click(t[0], t[1]);
-  const a = await tagPoint(page, "auto");
-  await page.mouse.click(a[0], a[1]);
-  await page.waitForTimeout(5500);
+  await page.click('[data-action="auto"]');
+  await page.waitForTimeout(8000);
 });
 
 {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: VIEW });
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(400);
-  await page.click("canvas", { position: { x: 960, y: 540 } });
-  const t = await tagPoint(page, "twinkle");
-  const a = await tagPoint(page, "auto");
-  await page.mouse.click(t[0], t[1]);
-  await page.mouse.click(a[0], a[1]);
+  const browser = await launch();
+  const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.click('[data-action="twinkle"]');
+  await page.click('[data-action="auto"]');
   await page.waitForTimeout(2600);
   await page.screenshot({ path: path.join(root, "screenshot.png") });
   await browser.close();

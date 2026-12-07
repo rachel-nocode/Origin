@@ -41,3 +41,13 @@ bun install && bun run dev
 - Screenshot of running app mid-tune with holes punched → `demos/punch-card-music-box/screenshot.png`
 - B-roll: punch + chads, crank + play + tines, random melody
 - Impeccable audit before PR; two self-review polish passes from screenshots
+## Redesign (v2)
+
+The first pass read as a flat brown square. v2 rebuilds the scene as a believable top-down object:
+
+- Walnut box with brass inlay, open lid with a framed tune label, and a green velvet well.
+- A real-looking comb: steel tines run along the strip, roots stepped on a slanted plate, tips meeting one play line, bass tines longest.
+- Brass feed roller, meshed gear train driven by the crank, and a note-name guide plate where the strip enters.
+- The take-up roll is a paper cylinder seen side-on, not a disc.
+- Controls moved to real HTML buttons (keyboard and screen-reader friendly).
+- Type: Fraunces (display) + DM Mono (labels).

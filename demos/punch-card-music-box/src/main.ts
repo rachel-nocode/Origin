@@ -1,23 +1,27 @@
 import "./style.css";
 import { unlockAudio, playPluck, playPunchClick, playPatchRustle } from "./audio";
 import { spawnChad, stepChads } from "./chads";
-import { buildDeskTexture, paintScene } from "./draw";
+import { buildBackdrop, paintScene } from "./draw";
 import { BEAT_COLS, TINE_COUNT } from "./notes";
-import { computeLayout, hitTag, type SceneLayout, type TagId } from "./layout";
-import {
-  copyGrid,
-  createEmptyGrid,
-  randomMelody,
-  twinkleHoles,
-  type HoleGrid,
-} from "./tunes";
+import { columnX, computeLayout, crankKnobXY, type SceneLayout } from "./layout";
+import { copyGrid, createEmptyGrid, randomMelody, twinkleHoles, type HoleGrid } from "./tunes";
+
+type Preset = "twinkle" | "random" | "clear";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const ctx = canvas.getContext("2d")!;
-
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const TUNE_NAMES: Record<Preset, string> = {
+  twinkle: "Twinkle, Little Star",
+  random: "A Wandering Air",
+  clear: "Your Tune",
+};
+
 let holes: HoleGrid = twinkleHoles();
+let preset: Preset | null = "twinkle";
+let tuneName = TUNE_NAMES.twinkle;
+
 const tinePhase: number[] = Array(TINE_COUNT).fill(0);
 const tineVel: number[] = Array(TINE_COUNT).fill(0);
 const rowHighlight = new Map<number, number>();
@@ -25,23 +29,18 @@ const punchSquash = new Map<string, number>();
 const chads: ReturnType<typeof spawnChad>[] = [];
 
 let scrollBeat = 0;
-let lastIntBeat = -1;
-let crankAngle = -0.5;
+let lastBeat = -1;
+let crankAngle = -Math.PI / 2;
 let crankVel = 0;
-let gearAngle = 0;
-let starAngle = 0;
 let autoCrank = false;
 let spaceHeld = false;
 let audioReady = false;
-
-let dpr = 1;
-let L: SceneLayout = computeLayout(800, 600);
-let desk = buildDeskTexture(800, 600, 1);
-
 let draggingCrank = false;
 let lastPointerAngle = 0;
+let lastMove = 0;
 
-const combBeatOffset = 0.35;
+let L: SceneLayout = computeLayout(800, 600);
+let backdrop = buildBackdrop(L, 1);
 
 function ensureAudio(): void {
   if (audioReady) return;
@@ -51,152 +50,139 @@ function ensureAudio(): void {
 }
 
 function resize(): void {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = window.innerWidth;
   const h = window.innerHeight;
   canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
-  canvas.style.width = `${w}px`;
-  canvas.style.height = `${h}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   L = computeLayout(w, h);
-  desk = buildDeskTexture(w, h, dpr);
+  backdrop = buildBackdrop(L, dpr);
 }
 
-function colAtPointer(px: number, py: number): { row: number; col: number } | null {
-  const labelW = L.cellW * 1.45;
-  const x0 = L.inStripLeft + labelW;
-  if (px < x0 || px > L.inStripLeft + L.inStripWidth) return null;
-  if (py < L.inStripTop || py > L.inStripTop + L.stripH) return null;
-  const col = Math.floor(((px - x0) / L.cellW + scrollBeat) % BEAT_COLS);
-  const row = Math.floor((py - L.inStripTop) / L.cellH);
-  if (row < 0 || row >= TINE_COUNT) return null;
+/* ── strip ── */
+
+function cellAt(px: number, py: number): { row: number; col: number } | null {
+  if (px < L.punchMinX || py < L.stripTop || py >= L.stripTop + L.stripH) return null;
+  if (px >= L.guideX && px <= L.guideX + L.guideW) return null;
+  const row = Math.floor((py - L.stripTop) / L.cellH);
+  const col = Math.round((px - L.playX) / L.cellW + scrollBeat);
   return { row, col: ((col % BEAT_COLS) + BEAT_COLS) % BEAT_COLS };
 }
 
-function holeScreenXY(row: number, col: number): { cx: number; cy: number } | null {
-  const labelW = L.cellW * 1.45;
-  const beatOff = ((col - scrollBeat) % BEAT_COLS + BEAT_COLS) % BEAT_COLS;
-  const cx = L.inStripLeft + labelW + beatOff * L.cellW + L.cellW * 0.5;
-  const cy = L.inStripTop + row * L.cellH + L.cellH * 0.5;
-  if (cx < L.inStripLeft + labelW || cx > L.inStripLeft + L.inStripWidth) return null;
-  return { cx, cy };
-}
-
 function toggleHole(row: number, col: number): void {
-  ensureAudio();
-  const key = `${row},${col}`;
-  const punching = !holes[row][col];
-  holes[row][col] = punching;
-  punchSquash.set(key, 1);
+  const punching = !holes[row]![col];
+  holes[row]![col] = punching;
+  punchSquash.set(`${row},${col}`, 1);
+  setTune(null);
   if (punching) {
     playPunchClick();
-    const pos = holeScreenXY(row, col);
-    if (pos) chads.push(spawnChad(pos.cx, pos.cy, reducedMotion));
+    const cx = columnX(L, col, scrollBeat);
+    chads.push(spawnChad(cx, L.stripTop + row * L.cellH + L.cellH / 2, reducedMotion));
   } else {
     playPatchRustle();
   }
 }
 
+/** A column sounds as its centre crosses the play line (scrollBeat reaches it). */
 function triggerComb(): void {
-  const beatIdx = ((Math.floor(scrollBeat + combBeatOffset) % BEAT_COLS) + BEAT_COLS) % BEAT_COLS;
-  if (beatIdx === lastIntBeat) return;
-  lastIntBeat = beatIdx;
-  const forward = crankVel > 0.05 || autoCrank || spaceHeld;
-  if (!forward) return;
+  const beat = ((Math.floor(scrollBeat) % BEAT_COLS) + BEAT_COLS) % BEAT_COLS;
+  if (beat === lastBeat) return;
+  lastBeat = beat;
   for (let row = 0; row < TINE_COUNT; row++) {
-    if (holes[row][beatIdx]) {
-      tineVel[row] += 14;
-      rowHighlight.set(row, 1);
-      if (audioReady) playPluck(row, Math.min(1.25, 0.65 + Math.abs(crankVel) * 0.12));
-    }
+    if (!holes[row]![beat]) continue;
+    tineVel[row]! += 14;
+    rowHighlight.set(row, 1);
+    if (audioReady) playPluck(row, Math.min(1.25, 0.65 + Math.abs(crankVel) * 0.12));
   }
 }
 
-function runTagAction(id: TagId): void {
+/* ── controls ── */
+
+const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-action]")];
+
+function setTune(p: Preset | null): void {
+  preset = p;
+  tuneName = p ? TUNE_NAMES[p] : TUNE_NAMES.clear;
+  for (const b of buttons) {
+    if (b.dataset.action !== "auto") b.setAttribute("aria-current", String(b.dataset.action === preset));
+  }
+}
+
+function runAction(action: string): void {
   ensureAudio();
-  if (id === "twinkle") holes = copyGrid(twinkleHoles());
-  if (id === "clear") holes = createEmptyGrid();
-  if (id === "random") holes = copyGrid(randomMelody());
-  if (id === "auto") autoCrank = !autoCrank;
-  lastIntBeat = -1;
-  updateTagLabels();
+  if (action === "auto") {
+    autoCrank = !autoCrank;
+    buttons.find((b) => b.dataset.action === "auto")?.setAttribute("aria-pressed", String(autoCrank));
+    return;
+  }
+  const p = action as Preset;
+  holes = copyGrid(p === "twinkle" ? twinkleHoles() : p === "random" ? randomMelody() : createEmptyGrid());
+  setTune(p);
+  lastBeat = Math.floor(scrollBeat) % BEAT_COLS;
 }
 
-function updateTagLabels(): void {
-  for (const t of L.tags) {
-    if (t.id === "auto") t.label = autoCrank ? "Auto crank · on" : "Auto crank · off";
-  }
-}
+for (const b of buttons) b.addEventListener("click", () => runAction(b.dataset.action!));
+
+/* ── crank ── */
 
 function pointerOnCrank(px: number, py: number): boolean {
-  const arm = L.crankR * 1.65;
-  const hx = L.crankCx + Math.cos(crankAngle) * arm;
-  const hy = L.crankCy + Math.sin(crankAngle) * arm * 0.62;
-  if (Math.hypot(px - hx, py - hy) < L.crankKnobR * 1.35) return true;
-  if (Math.hypot(px - L.crankCx, py - L.crankCy) < L.crankR * 1.1) return true;
-  const lineDist = Math.hypot(px - L.crankCx, py - L.crankCy);
-  return lineDist < L.crankR * 2.5;
+  const k = crankKnobXY(L, crankAngle);
+  if (Math.hypot(px - k.x, py - k.y) < L.crankKnobR * 1.8) return true;
+  return Math.hypot(px - L.crankCx, py - L.crankCy) < L.crankArm * 1.15;
 }
 
 function pointerAngle(px: number, py: number): number {
   return Math.atan2(py - L.crankCy, px - L.crankCx);
 }
 
-function crankFromPointer(px: number, py: number): void {
+function crankFromPointer(px: number, py: number, dt: number): void {
   const a = pointerAngle(px, py);
   let delta = a - lastPointerAngle;
   if (delta > Math.PI) delta -= Math.PI * 2;
   if (delta < -Math.PI) delta += Math.PI * 2;
   crankAngle += delta;
-  crankVel = delta / 0.014;
+  crankVel = delta / Math.max(dt, 0.008);
   lastPointerAngle = a;
 }
 
+/* ── loop ── */
+
 function update(dt: number): void {
-  const targetVel =
-    (autoCrank ? 2.6 : 0) +
-    (spaceHeld && !reducedMotion ? 3 : 0) +
-    (draggingCrank ? crankVel : 0);
-
-  if (!draggingCrank && !spaceHeld && !autoCrank) {
-    crankVel *= Math.pow(0.00008, dt);
+  const driven = (autoCrank ? 2.6 : 0) + (spaceHeld ? 3 : 0);
+  if (!draggingCrank) {
+    crankVel = driven > 0 ? driven : crankVel * Math.pow(0.02, dt);
+    if (driven > 0) crankAngle += driven * dt * 1.05;
+  } else if (performance.now() - lastMove > 60) {
+    // Holding the knob still stops the paper.
+    crankVel *= Math.pow(0.0001, dt);
   }
 
-  const forwardVel = Math.max(0, targetVel);
-  if (forwardVel > 0) {
-    scrollBeat += forwardVel * dt * 1.35;
-    if (scrollBeat >= BEAT_COLS) scrollBeat -= BEAT_COLS;
+  // Only a forward crank feeds paper and plays notes.
+  const forward = Math.max(0, crankVel);
+  if (forward > 0.02) {
+    scrollBeat = (scrollBeat + forward * dt * 1.35) % BEAT_COLS;
+    triggerComb();
+  } else {
+    lastBeat = Math.floor(scrollBeat) % BEAT_COLS;
   }
-
-  gearAngle += forwardVel * dt * 3.2;
-  starAngle += forwardVel * dt * 2.4;
-  if (!draggingCrank && (autoCrank || spaceHeld)) {
-    crankAngle += forwardVel * dt * 1.05;
-  }
-
-  triggerComb();
 
   for (let i = 0; i < TINE_COUNT; i++) {
-    const spring = -tinePhase[i]! * 58 - tineVel[i]! * 6.5;
-    tineVel[i]! += spring * dt;
+    tineVel[i]! += (-tinePhase[i]! * 58 - tineVel[i]! * 6.5) * dt;
     tinePhase[i]! += tineVel[i]! * dt;
     tineVel[i]! *= Math.pow(0.001, dt);
   }
 
-  for (const [row, v] of rowHighlight) {
-    const nv = v - dt * 1.8;
-    if (nv <= 0) rowHighlight.delete(row);
-    else rowHighlight.set(row, nv);
+  for (const map of [rowHighlight, punchSquash]) {
+    const rate = map === rowHighlight ? 1.8 : 2.6;
+    for (const [k, v] of map) {
+      const nv = v - dt * rate;
+      if (nv <= 0) map.delete(k as never);
+      else map.set(k as never, nv);
+    }
   }
 
-  for (const [k, v] of punchSquash) {
-    const nv = v - dt * 2.4;
-    if (nv <= 0) punchSquash.delete(k);
-    else punchSquash.set(k, nv);
-  }
-
-  stepChads(chads, dt, L.h - 8, reducedMotion);
+  stepChads(chads, dt, L.h + 20, reducedMotion);
 }
 
 let lastTime = performance.now();
@@ -205,82 +191,65 @@ function frame(now: number): void {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt);
-
-  const breath = reducedMotion ? 0 : Math.sin(now * 0.00035) * 0.004;
-
   paintScene(
     ctx,
     L,
-    {
-      scrollBeat,
-      gearAngle,
-      starAngle,
-      crankAngle,
-      tinePhase,
-      tineVel,
-      holes,
-      punchSquash,
-      chads,
-      rowHighlight,
-      lastBeatIdx: lastIntBeat,
-      autoCrank,
-      now,
-      reducedMotion,
-    },
-    desk,
-    dpr,
-    breath,
+    { scrollBeat, crankAngle, tinePhase, holes, punchSquash, chads, rowHighlight, tuneName, now, reducedMotion },
+    backdrop,
   );
-
   requestAnimationFrame(frame);
 }
 
+/* ── input ── */
+
 canvas.addEventListener("pointerdown", (e) => {
   ensureAudio();
-  const px = e.clientX;
-  const py = e.clientY;
-
-  const tag = hitTag(L.tags, px, py);
-  if (tag) {
-    runTagAction(tag);
-    return;
-  }
-
-  if (pointerOnCrank(px, py)) {
+  if (pointerOnCrank(e.clientX, e.clientY)) {
     draggingCrank = true;
-    lastPointerAngle = pointerAngle(px, py);
+    lastPointerAngle = pointerAngle(e.clientX, e.clientY);
+    lastMove = performance.now();
     canvas.setPointerCapture(e.pointerId);
     return;
   }
-
-  const cell = colAtPointer(px, py);
+  const cell = cellAt(e.clientX, e.clientY);
   if (cell) toggleHole(cell.row, cell.col);
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (!draggingCrank) return;
-  crankFromPointer(e.clientX, e.clientY);
+  if (draggingCrank) {
+    const t = performance.now();
+    crankFromPointer(e.clientX, e.clientY, (t - lastMove) / 1000);
+    lastMove = t;
+    return;
+  }
+  const over = pointerOnCrank(e.clientX, e.clientY) ? "grab" : cellAt(e.clientX, e.clientY) ? "crosshair" : "default";
+  canvas.style.cursor = over;
 });
 
-canvas.addEventListener("pointerup", () => {
-  draggingCrank = false;
-});
-canvas.addEventListener("pointercancel", () => {
-  draggingCrank = false;
-});
+for (const type of ["pointerup", "pointercancel"] as const) {
+  canvas.addEventListener(type, () => {
+    draggingCrank = false;
+  });
+}
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Space") {
-    e.preventDefault();
-    ensureAudio();
-    spaceHeld = true;
-  }
+  if (e.code !== "Space" || (e.target as HTMLElement).tagName === "BUTTON") return;
+  e.preventDefault();
+  ensureAudio();
+  spaceHeld = true;
 });
 window.addEventListener("keyup", (e) => {
   if (e.code === "Space") spaceHeld = false;
 });
 
+/** Exposed for the capture scripts so they can find the crank and strip. */
+(window as unknown as { __musicBox: () => SceneLayout & { crankAngle: number } }).__musicBox = () => ({
+  ...L,
+  crankAngle,
+});
+
 window.addEventListener("resize", resize);
 resize();
-updateTagLabels();
+setTune("twinkle");
+document.fonts?.ready.then(resize);
 requestAnimationFrame(frame);

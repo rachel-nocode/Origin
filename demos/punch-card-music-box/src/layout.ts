@@ -1,127 +1,77 @@
-import { TINE_COUNT } from "./notes";
+import { BEAT_COLS, TINE_COUNT } from "./notes";
 
-export type TagId = "twinkle" | "clear" | "random" | "auto";
-
-export type TagRect = {
-  id: TagId;
-  label: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  rot: number;
-};
-
+/**
+ * Top-down scene geometry. The paper strip runs left←right:
+ * it is punched on the open runway (right), passes the note guide,
+ * runs under the comb inside the box, then winds onto the take-up roll (left).
+ */
 export type SceneLayout = {
   w: number;
   h: number;
+  /** Box outer rect and frame thickness. */
   boxLeft: number;
   boxTop: number;
   boxW: number;
   boxH: number;
+  frame: number;
+  /** Open lid, drawn as a trapezoid leaning back from the box's top edge. */
+  lidH: number;
+  /** Paper strip. */
+  stripTop: number;
   stripH: number;
+  stripLeft: number;
+  stripRight: number;
   cellW: number;
   cellH: number;
-  inStripLeft: number;
-  inStripTop: number;
-  inStripWidth: number;
-  combX: number;
-  combY: number;
-  combWidth: number;
-  windowLeft: number;
-  windowWidth: number;
-  stripExitX: number;
-  spoolX: number;
-  spoolY: number;
-  spoolR: number;
+  /** x where tine tips meet the paper; a column sounds as it crosses this line. */
+  playX: number;
+  /** Comb root plate (left) — tine roots step along a slant. */
+  combRootX: number;
+  /** Note-name guide just outside the right wall. */
+  guideX: number;
+  guideW: number;
+  /** Punching is allowed right of this x (and never on the guide plate). */
+  punchMinX: number;
+  /** Take-up roll (cylinder seen side-on). */
+  rollCx: number;
+  rollR: number;
+  /** Crank hub, arm length and knob radius. */
   crankCx: number;
   crankCy: number;
-  crankR: number;
+  crankArm: number;
   crankKnobR: number;
-  tags: TagRect[];
-  tuneCard: { x: number; y: number; w: number; h: number };
 };
 
 export function computeLayout(w: number, h: number): SceneLayout {
-  const margin = Math.min(w, h) * 0.045;
-  const boxH = h * 0.46;
-  const boxW = boxH * 1.08;
-  const boxLeft = w * 0.5 - boxW * 0.52;
-  const boxTop = h * 0.5 - boxH * 0.5;
+  const portrait = h > w;
+  const boxH = portrait ? Math.min(h * 0.4, w * 0.6) : Math.min(h * 0.5, w * 0.36);
+  const boxW = boxH * 1.22;
+  const lidH = boxH * 0.3;
+  const boxLeft = portrait ? boxH * 0.33 : Math.max(w * 0.25, boxH * 0.45);
+  const boxTop = h * (portrait ? 0.5 : 0.55) - boxH * 0.5 + lidH * 0.2;
+  const frame = boxH * 0.055;
 
-  const stripH = boxH * 0.34;
+  const stripH = boxH * 0.46;
+  const stripTop = boxTop + boxH * 0.42;
   const cellH = stripH / TINE_COUNT;
-  const cellW = cellH * 1.15;
 
-  const inStripTop = boxTop + boxH * 0.48;
-  const windowLeft = boxLeft + boxW * 0.06;
-  const windowWidth = boxW * 0.52;
-  const combWidth = windowWidth * 0.82;
-  const combX = windowLeft + windowWidth * 0.38;
-  const combY = inStripTop - stripH * 0.08;
+  const rollR = stripH * 0.16;
+  const rollCx = boxLeft - boxH * 0.2;
+  const stripLeft = rollCx;
+  const stripRight = w + 4;
 
-  const stripExitX = boxLeft + boxW * 0.05;
-  const spoolR = stripH * 0.42;
-  const spoolX = boxLeft - boxW * 0.14;
-  const spoolY = inStripTop + stripH * 0.55;
+  // Keep the visible run of paper shorter than one loop so no column appears twice.
+  const cellW = Math.min(cellH * 1.2, (stripRight - stripLeft) / (BEAT_COLS - 4));
 
-  const inStripLeft = stripExitX;
-  const inStripWidth = w - margin - inStripLeft;
+  const playX = boxLeft + boxW * 0.66;
+  const combRootX = boxLeft + frame + boxW * 0.05;
+  const guideX = boxLeft + boxW - frame * 0.4;
+  const guideW = cellH * 2.6;
 
-  const crankCx = boxLeft + boxW * 0.84;
-  const crankCy = boxTop + boxH * 0.72;
-  const crankR = boxH * 0.12;
-  const crankKnobR = boxH * 0.055;
-
-  const cardW = boxW * 0.42;
-  const cardH = boxH * 0.22;
-  const tuneCard = {
-    x: boxLeft + boxW * 0.06,
-    y: boxTop + boxH + margin * 0.55,
-    w: cardW,
-    h: cardH,
-  };
-
-  const tagW = cardW * 0.92;
-  const tagH = 22;
-  const tags: TagRect[] = [
-    {
-      id: "twinkle",
-      label: "Twinkle strip",
-      x: tuneCard.x + cardW * 0.04,
-      y: tuneCard.y + cardH * 0.52,
-      w: tagW * 0.48,
-      h: tagH,
-      rot: -2.2,
-    },
-    {
-      id: "clear",
-      label: "Clear strip",
-      x: tuneCard.x + cardW * 0.5,
-      y: tuneCard.y + cardH * 0.48,
-      w: tagW * 0.44,
-      h: tagH,
-      rot: 1.8,
-    },
-    {
-      id: "random",
-      label: "Random melody",
-      x: tuneCard.x + cardW * 0.04,
-      y: tuneCard.y + cardH * 0.78,
-      w: tagW * 0.52,
-      h: tagH,
-      rot: 1.2,
-    },
-    {
-      id: "auto",
-      label: "Auto crank · off",
-      x: tuneCard.x + cardW * 0.5,
-      y: tuneCard.y + cardH * 0.76,
-      w: tagW * 0.46,
-      h: tagH,
-      rot: -1.6,
-    },
-  ];
+  const crankCx = boxLeft + boxW * 0.82;
+  const crankCy = boxTop + boxH * 0.22;
+  const crankArm = boxH * 0.13;
+  const crankKnobR = boxH * 0.042;
 
   return {
     w,
@@ -130,38 +80,37 @@ export function computeLayout(w: number, h: number): SceneLayout {
     boxTop,
     boxW,
     boxH,
+    frame,
+    lidH,
+    stripTop,
     stripH,
+    stripLeft,
+    stripRight,
     cellW,
     cellH,
-    inStripLeft,
-    inStripTop,
-    inStripWidth,
-    combX,
-    combY,
-    combWidth,
-    windowLeft,
-    windowWidth,
-    stripExitX,
-    spoolX,
-    spoolY,
-    spoolR,
+    playX,
+    combRootX,
+    guideX,
+    guideW,
+    // Phones have little open runway, so the paper between roller and guide is punchable too.
+    punchMinX: portrait ? playX + cellW * 1.8 : guideX + guideW,
+    rollCx,
+    rollR,
     crankCx,
     crankCy,
-    crankR,
+    crankArm,
     crankKnobR,
-    tags,
-    tuneCard,
   };
 }
 
-export function hitTag(tags: TagRect[], px: number, py: number): TagId | null {
-  for (let i = tags.length - 1; i >= 0; i--) {
-    const t = tags[i]!;
-    const cx = t.x + t.w / 2;
-    const cy = t.y + t.h / 2;
-    const dx = px - cx;
-    const dy = py - cy;
-    if (Math.abs(dx) < t.w * 0.55 && Math.abs(dy) < t.h * 0.65) return t.id;
-  }
-  return null;
+/** Screen x of a column's centre, wrapped so the play line sits inside the visible run. */
+export function columnX(L: SceneLayout, col: number, scrollBeat: number): number {
+  const colsLeft = Math.ceil((L.playX - L.stripLeft) / L.cellW) + 1;
+  let off = (((col - scrollBeat) % BEAT_COLS) + BEAT_COLS) % BEAT_COLS;
+  if (off > BEAT_COLS - colsLeft) off -= BEAT_COLS;
+  return L.playX + off * L.cellW;
+}
+
+export function crankKnobXY(L: SceneLayout, angle: number): { x: number; y: number } {
+  return { x: L.crankCx + Math.cos(angle) * L.crankArm, y: L.crankCy + Math.sin(angle) * L.crankArm };
 }
