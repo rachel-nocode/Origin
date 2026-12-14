@@ -7,9 +7,15 @@ interface PlushClawApi {
   refill: () => void;
   setHeroCamera: () => void;
   setWideCamera: () => void;
+  setOrbitCamera: (angle: number) => void;
+  resetCamera: () => void;
   forceWinScript: () => void;
   forceMissScript: () => void;
-  debugInfo: () => { sceneChildren: number; plushes: number; sampleY: number | null; claw: { x: number; z: number; y: number } };
+  setFilmGrab: (on: boolean) => void;
+  beginFilm: () => void;
+  endFilm: () => void;
+  stepFrame: () => void;
+  frameDt: number;
   ready: boolean;
 }
 

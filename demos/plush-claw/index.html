@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Plush Claw</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23e8dcc8%27/%3E%3Cpath d=%27M8 10h16v12H8z%27 fill=%27%23c9a87c%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%274%27 fill=%27%23d4a574%27/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,17 +15,18 @@
     <div id="app">
       <canvas id="stage" aria-label="Plush claw machine. Insert a coin, steer the claw, and drop to win a plush."></canvas>
 
-      <header class="title">
+      <aside class="label-card" aria-label="About this machine">
         <p class="eyebrow">Origin Toy Works · No. 12</p>
         <h1>Plush <em>Claw</em></h1>
-        <p class="hint">Insert coin · Steer · Drop · Win a friend</p>
-      </header>
+        <p class="steps"><span>① Coin</span><span>② Steer</span><span>③ Drop</span></p>
+        <p class="hint">WASD / arrows · joystick · <kbd>Space</kbd> to drop</p>
+      </aside>
 
-      <div class="coin-slot" id="coin-slot" role="button" tabindex="0" aria-label="Insert brass coin">
-        <div class="slot-frame"></div>
-        <a class="coin-pending" id="coin-pending" aria-hidden="true"></a>
-        <span class="slot-label">Insert coin</span>
-      </div>
+      <button type="button" class="coin-btn" id="coin-slot" aria-label="Insert brass coin">
+        <span class="coin-disc" id="coin-pending" aria-hidden="true"></span>
+        <span class="coin-slot-cutout"></span>
+        <span class="coin-label">Insert coin</span>
+      </button>
 
       <div class="ticket-out" id="ticket-out" aria-live="polite"></div>
 
@@ -41,8 +41,8 @@
       </nav>
 
       <nav class="bar" aria-label="Machine options">
-        <button type="button" class="bar-btn" id="mute-btn" aria-pressed="false">Sound off</button>
-        <button type="button" class="bar-btn" id="refill-btn">Refill plushies</button>
+        <button type="button" class="bar-btn" id="mute-btn" aria-pressed="false">Sound</button>
+        <button type="button" class="bar-btn" id="refill-btn">Refill</button>
         <span class="timer" id="timer" hidden></span>
       </nav>
     </div>

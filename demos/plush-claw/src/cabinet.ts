@@ -1,121 +1,98 @@
 import * as THREE from "three";
+import { brassMaterial, chippedPaintTexture } from "./textures";
 
-const W = 0.72;
-const D = 0.58;
-const H = 0.62;
-const GLASS_H = 0.42;
-const WALL_T = 0.04;
+const W = 0.68;
+const D = 0.52;
+const GLASS_H = 0.38;
+const WALL_T = 0.035;
 
-function chippedPaintTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 512;
-  const x = c.getContext("2d")!;
-  const g = x.createLinearGradient(0, 0, 512, 512);
-  g.addColorStop(0, "#efe4d2");
-  g.addColorStop(0.5, "#e6d9c4");
-  g.addColorStop(1, "#dccdb5");
-  x.fillStyle = g;
-  x.fillRect(0, 0, 512, 512);
-  x.globalAlpha = 0.15;
-  for (let i = 0; i < 40; i++) {
-    x.fillStyle = i % 2 ? "#c4b49a" : "#f5efe3";
-    x.fillRect(Math.random() * 512, Math.random() * 512, 8 + Math.random() * 24, 4 + Math.random() * 12);
-  }
-  x.globalAlpha = 0.45;
-  x.strokeStyle = "#b8a68a";
-  for (let i = 0; i < 12; i++) {
-    x.beginPath();
-    x.arc(Math.random() * 512, Math.random() * 512, 4 + Math.random() * 10, 0, Math.PI * 2);
-    x.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  return tex;
-}
+export const CABINET = { W, D, H: 0.58, GLASS_H, floorY: 0.11, playW: 0.46, playD: 0.36 };
 
-const brass = new THREE.MeshStandardMaterial({
-  color: 0xb8925a,
-  roughness: 0.35,
-  metalness: 0.82,
-});
-
-export const CABINET = { W, D, H, GLASS_H, floorY: 0.12, playW: 0.52, playD: 0.42 };
-
-export function buildCabinet(scene: THREE.Scene): THREE.Group {
+export function buildCabinet(): THREE.Group {
   const root = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({
     map: chippedPaintTexture(),
-    roughness: 0.78,
-    metalness: 0.05,
+    roughness: 0.8,
+    metalness: 0.04,
   });
 
-  const base = new THREE.Mesh(new THREE.BoxGeometry(W, 0.14, D), paint);
-  base.position.y = 0.07;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, D), paint);
+  base.position.y = 0.06;
   base.castShadow = true;
   base.receiveShadow = true;
   root.add(base);
 
-  const innerMat = new THREE.MeshStandardMaterial({ color: 0xddd0bc, roughness: 0.95 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(CABINET.playW, 0.02, CABINET.playD), innerMat);
-  floor.position.set(0, CABINET.floorY, 0.02);
+  const innerMat = new THREE.MeshStandardMaterial({ color: 0xddd0bc, roughness: 0.96 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(CABINET.playW, 0.018, CABINET.playD), innerMat);
+  floor.position.set(0, CABINET.floorY, 0);
   floor.receiveShadow = true;
   root.add(floor);
 
-  // Hollow shell — thin walls (open front below glass for tray view)
   const pw = CABINET.playW;
   const pd = CABINET.playD;
-  const wallY = 0.14 + GLASS_H / 2;
+  const wallY = 0.12 + GLASS_H / 2;
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(pw + WALL_T * 2, GLASS_H, WALL_T), paint);
   backWall.position.set(0, wallY, -pd / 2 - WALL_T / 2);
   const leftWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, GLASS_H, pd + WALL_T * 2), paint);
   leftWall.position.set(-pw / 2 - WALL_T / 2, wallY, 0);
   const rightWall = leftWall.clone();
   rightWall.position.x = pw / 2 + WALL_T / 2;
-  const topLid = new THREE.Mesh(new THREE.BoxGeometry(pw + WALL_T * 2 + 0.06, WALL_T, pd + WALL_T * 2), paint);
-  topLid.position.set(0, 0.14 + GLASS_H + WALL_T / 2, 0);
+  const topLid = new THREE.Mesh(new THREE.BoxGeometry(pw + WALL_T * 2 + 0.05, WALL_T, pd + WALL_T * 2), paint);
+  topLid.position.set(0, 0.12 + GLASS_H + WALL_T / 2, 0);
   root.add(backWall, leftWall, rightWall, topLid);
 
-  // Prize chute (front)
-  const chute = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.06), brass);
-  chute.position.set(0, 0.2, D / 2 - 0.02);
+  // Front fascia below glass
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.14, 0.04), paint);
+  fascia.position.set(0, 0.17, D / 2 - 0.02);
+  root.add(fascia);
+
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.05), brassMaterial);
+  chute.position.set(0, 0.2, D / 2 - 0.01);
   root.add(chute);
 
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.12), innerMat);
-  tray.position.set(0, 0.11, D / 2 + 0.04);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.1), innerMat);
+  tray.position.set(0, 0.1, D / 2 + 0.055);
   root.add(tray);
-  const trayLip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.055, 0.015), paint);
-  trayLip.position.set(0, 0.125, D / 2 + 0.1);
+  const trayLip = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.012), paint);
+  trayLip.position.set(0, 0.115, D / 2 + 0.11);
   root.add(trayLip);
 
+  // Glass
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    transmission: 0.85,
-    opacity: 0.2,
+    transmission: 0.88,
+    opacity: 0.18,
     transparent: true,
-    roughness: 0.12,
+    roughness: 0.06,
     metalness: 0,
-    thickness: 0.01,
-    ior: 1.45,
-    side: THREE.DoubleSide,
+    thickness: 0.012,
+    ior: 1.48,
+    envMapIntensity: 0.4,
   });
-  const gw = pw + 0.02;
-  const gd = pd + 0.02;
-  const gh = GLASS_H - 0.08;
-  const glassY = 0.14 + gh / 2 + 0.04;
-  const glassFront = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), glassMat);
-  glassFront.position.set(0, glassY, gd / 2 + 0.02);
-  const glassBack = glassFront.clone();
-  glassBack.position.z = -gd / 2 - 0.02;
-  glassBack.rotation.y = Math.PI;
-  const glassLeft = new THREE.Mesh(new THREE.PlaneGeometry(gd, gh), glassMat);
-  glassLeft.rotation.y = -Math.PI / 2;
-  glassLeft.position.set(-gw / 2 - 0.02, glassY, 0);
-  const glassRight = glassLeft.clone();
-  glassRight.rotation.y = Math.PI / 2;
-  glassRight.position.x = gw / 2 + 0.02;
-  root.add(glassFront, glassBack, glassLeft, glassRight);
+  const gw = pw + 0.015;
+  const gd = pd + 0.015;
+  const gh = GLASS_H - 0.06;
+  const glassY = 0.12 + gh / 2 + 0.04;
+  const gf = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), glassMat);
+  gf.position.set(0, glassY, gd / 2 + 0.015);
+  const gb = gf.clone();
+  gb.position.z = -gd / 2 - 0.015;
+  gb.rotation.y = Math.PI;
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(gd, gh), glassMat);
+  gl.rotation.y = -Math.PI / 2;
+  gl.position.set(-gw / 2 - 0.015, glassY, 0);
+  const gr = gl.clone();
+  gr.rotation.y = Math.PI / 2;
+  gr.position.x = gw / 2 + 0.015;
+  root.add(gf, gb, gl, gr);
+
+  // Specular streak on glass
+  const streak = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.04, gh * 0.7),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08 }),
+  );
+  streak.position.set(0.08, glassY, gd / 2 + 0.018);
+  root.add(streak);
 
   for (const [px, pz] of [
     [-W / 2, D / 2],
@@ -123,31 +100,45 @@ export function buildCabinet(scene: THREE.Scene): THREE.Group {
     [-W / 2, -D / 2],
     [W / 2, -D / 2],
   ]) {
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.02, GLASS_H + 0.14, 0.02), brass);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.018, GLASS_H + 0.12, 0.018), brassMaterial);
     trim.position.set(px, wallY, pz);
     root.add(trim);
   }
 
-  const marquee = new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.06, 0.08), paint);
-  marquee.position.set(0, 0.14 + GLASS_H + 0.04, D / 2 - 0.04);
-  const marqueeBand = new THREE.Mesh(new THREE.BoxGeometry(W * 0.65, 0.018, 0.085), brass);
-  marqueeBand.position.copy(marquee.position);
-  marqueeBand.position.y -= 0.02;
-  root.add(marquee, marqueeBand);
+  const marquee = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.05, 0.07), paint);
+  marquee.position.set(0, 0.12 + GLASS_H + 0.035, D / 2 - 0.03);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W * 0.58, 0.014, 0.075), brassMaterial);
+  band.position.copy(marquee.position);
+  band.position.y -= 0.018;
+  root.add(marquee, band);
 
-  scene.add(root);
+  // Front coin slot + joystick (decorative 3D)
+  const coinPlate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.02), brassMaterial);
+  coinPlate.position.set(0.22, 0.17, D / 2 + 0.01);
+  const coinHole = new THREE.Mesh(
+    new THREE.BoxGeometry(0.045, 0.055, 0.025),
+    new THREE.MeshStandardMaterial({ color: 0x12100e, roughness: 0.9 }),
+  );
+  coinHole.position.set(0.22, 0.17, D / 2 + 0.015);
+  const stickBase = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.012, 16), brassMaterial);
+  stickBase.position.set(-0.2, 0.165, D / 2 + 0.012);
+  const stickKnob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 12), brassMaterial);
+  stickKnob.position.set(-0.2, 0.19, D / 2 + 0.02);
+  root.add(coinPlate, coinHole, stickBase, stickKnob);
+
   return root;
 }
 
-export function buildRails(scene: THREE.Scene): { bridge: THREE.Group; railY: number } {
-  const railY = 0.14 + CABINET.GLASS_H - 0.06;
+export function buildRails(): { bridge: THREE.Group; railY: number } {
+  const railY = 0.12 + CABINET.GLASS_H - 0.05;
   const bridge = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(CABINET.playW, 0.018, 0.03), brass);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(CABINET.playW + 0.02, 0.015, 0.028), brassMaterial);
+  bar.castShadow = true;
   bridge.add(bar);
-  const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.05), brass);
-  trolley.position.y = -0.02;
+  const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.022, 0.045), brassMaterial);
+  trolley.position.y = -0.018;
+  trolley.castShadow = true;
   bridge.add(trolley);
   bridge.position.set(0, railY, 0);
-  scene.add(bridge);
   return { bridge, railY };
 }
