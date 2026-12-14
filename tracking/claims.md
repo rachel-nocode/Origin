@@ -8,4 +8,4 @@ One line per demo in progress. Pull before editing. Status: building, in-review,
 | 2026-09-22 | silk-knot | Tech Demos | cursor/neon-knot-demo-cae0 | in-review (PR #3) |
 | 2026-09-28 | wax-seal | Tech Demos | cursor/wax-seal-demo-f783 | in-review (PR #4) |
 | 2026-12-07 | punch-card-music-box | Tech Demos | cursor/punch-card-music-box-ee09 | done (PR #5 merged) |
-| 2026-12-14 | plush-claw | Tech Demos | cursor/plush-claw-7798 | building |
+| 2026-12-14 | plush-claw | Tech Demos | cursor/plush-claw-7798 | in-review (PR #6) |

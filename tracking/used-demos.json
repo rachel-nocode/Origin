@@ -27,6 +27,13 @@
       "idea": "Punch holes in a paper strip and crank a brass music box that plays your pattern",
       "date": "2026-12-07",
       "by": "Tech Demos"
+    },
+    {
+      "slug": "plush-claw",
+      "bookmarkId": "2130197612733338084",
+      "idea": "Tabletop claw machine full of squishy felt and knitted plushies with real physics",
+      "date": "2026-12-14",
+      "by": "Tech Demos"
     }
   ]
 }
