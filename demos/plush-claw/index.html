@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Plush Claw</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="stage" aria-label="Plush claw machine. Insert a coin, steer the claw, and drop to win a plush."></canvas>
+
+      <aside class="label-card" aria-label="About this machine">
+        <p class="eyebrow">Origin Toy Works · No. 12</p>
+        <h1>Plush <em>Claw</em></h1>
+        <p class="steps"><span>① Coin</span><span>② Steer</span><span>③ Drop</span></p>
+        <p class="hint">WASD / arrows · joystick · <kbd>Space</kbd> to drop</p>
+      </aside>
+
+      <button type="button" class="coin-btn" id="coin-slot" aria-label="Insert brass coin">
+        <span class="coin-disc" id="coin-pending" aria-hidden="true"></span>
+        <span class="coin-slot-cutout"></span>
+        <span class="coin-label">Insert coin</span>
+      </button>
+
+      <div class="ticket-out" id="ticket-out" aria-live="polite"></div>
+
+      <nav class="touch-ui" aria-label="Claw controls">
+        <label class="stick-wrap">
+          <span class="sr-only">Joystick</span>
+          <div class="stick-base" id="stick-base">
+            <div class="stick-knob" id="stick-knob"></div>
+          </div>
+        </label>
+        <button type="button" class="drop-btn" id="drop-btn" disabled>Drop</button>
+      </nav>
+
+      <nav class="bar" aria-label="Machine options">
+        <button type="button" class="bar-btn" id="mute-btn" aria-pressed="false">Sound</button>
+        <button type="button" class="bar-btn" id="refill-btn">Refill</button>
+        <span class="timer" id="timer" hidden></span>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
