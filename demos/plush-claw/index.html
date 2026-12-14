@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Plush Claw</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23e8dcc8%27/%3E%3Cpath d=%27M8 10h16v12H8z%27 fill=%27%23c9a87c%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%274%27 fill=%27%23d4a574%27/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="stage" aria-label="Plush claw machine. Insert a coin, steer the claw, and drop to win a plush."></canvas>
+
+      <header class="title">
+        <p class="eyebrow">Origin Toy Works · No. 12</p>
+        <h1>Plush <em>Claw</em></h1>
+        <p class="hint">Insert coin · Steer · Drop · Win a friend</p>
+      </header>
+
+      <div class="coin-slot" id="coin-slot" role="button" tabindex="0" aria-label="Insert brass coin">
+        <div class="slot-frame"></div>
+        <a class="coin-pending" id="coin-pending" aria-hidden="true"></a>
+        <span class="slot-label">Insert coin</span>
+      </div>
+
+      <div class="ticket-out" id="ticket-out" aria-live="polite"></div>
+
+      <nav class="touch-ui" aria-label="Claw controls">
+        <label class="stick-wrap">
+          <span class="sr-only">Joystick</span>
+          <div class="stick-base" id="stick-base">
+            <div class="stick-knob" id="stick-knob"></div>
+          </div>
+        </label>
+        <button type="button" class="drop-btn" id="drop-btn" disabled>Drop</button>
+      </nav>
+
+      <nav class="bar" aria-label="Machine options">
+        <button type="button" class="bar-btn" id="mute-btn" aria-pressed="false">Sound off</button>
+        <button type="button" class="bar-btn" id="refill-btn">Refill plushies</button>
+        <span class="timer" id="timer" hidden></span>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
